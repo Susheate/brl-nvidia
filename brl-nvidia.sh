@@ -3,7 +3,7 @@
 prepareEnv() {
 	case $SUDO_USER in
 		"")
-			if [[ $DOAS_USER != "" ]]; then user=$DOAS_USER; fi
+			if [[ $DOAS_USER != "" ]]; then user=$DOAS_USER; else echo "Using either sudo or doas is requiered."; exit 2; fi
 			;;
 		*)
 			user=$SUDO_USER
