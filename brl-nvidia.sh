@@ -17,14 +17,14 @@ prepareEnv() {
 		done
 		echo -e "Which \e[35mstratum\e[0m is providing the in-use kernel?"
 		for (( i=0;i<${#stratList[@]}; i++ )); do
-			echo -e "$i. \e[35m${stratList[i]}\e[0m"
+			echo -e "$(($i+1)). \e[35m${stratList[i]}\e[0m"
 		done
 		usrInput=999
-		while (( $usrInput<0 || $usrInput>${#stratList[@]} )); do
+		while (( $usrInput<1 || $usrInput>${#stratList[@]} )); do
 			read -p "Number : " usrInput
 			usrInput=$(( usrInput ))
 		done
-		echo ${stratList[$usrInput]} >> /home/$user/.config/brl-nvidia/config
+		echo ${stratList[$(($usrInput-1))]} >> /home/$user/.config/brl-nvidia/config
 	fi
 	
 	export kernelStratum=$(runuser -l $user -s /bin/bash -c -- 'cat ~/.config/brl-nvidia/config')
