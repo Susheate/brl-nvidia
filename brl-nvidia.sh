@@ -28,7 +28,7 @@ prepareEnv() {
 	fi
 	
 	export kernelStratum=$(runuser -l $user -s /bin/bash -c -- 'cat ~/.config/brl-nvidia/config')
-	export usedDir="/bedrock/strata/$kernelStratum/var/tmp"
+	export dlDir="/home/$user/.cache"
 	if [[ $(modinfo -F version nvidia 1>/dev/null; echo $?) != 0 ]]; then
 		echo -e "\e[36mFalling back to KMD version detection through filesystem discovery method\e[0m"
 		export KMDVersion=$(modinfo -F version $(find /usr/lib/modules -name "nvidia.ko*" | sort -V | tail -n 1)) # Fix an edge case in which the user would attempts an operation that requires to determine the kernel module's version after a kernel upgrade, without a reboot, modinfo -F nvidia would return that the NVIDIA module wasn't found since it's searching under /usr/lib/modules/kernel/<old-kernel-version>, so instead we're searching the module with a simple find. Though, this method is unreliable if multiple kernels are installed, as we're just picking the most recent one. If anyone has a better solution, feel free to contribute !
@@ -42,11 +42,11 @@ checkRoot() {
 }
 
 downloadDrivers() {
-	if [[ ! -e "$usedDir/brl-nvidia/nvidia-$KMDVersion.run" ]] || [[ $1 == "force" ]]; then
-		if [[ ! -e "$usedDir/brl-nvidia" ]]; then
-			mkdir $usedDir/brl-nvidia
+	if [[ ! -e "$dlDir/brl-nvidia/nvidia-$KMDVersion.run" ]] || [[ $1 == "force" ]]; then
+		if [[ ! -e "$dlDir/brl-nvidia" ]]; then
+			mkdir $dlDir/brl-nvidia
 		fi
-		curl -f https://us.download.nvidia.com/XFree86/Linux-x86_64/$KMDVersion/NVIDIA-Linux-x86_64-$KMDVersion.run -o $usedDir/brl-nvidia/nvidia-$KMDVersion.run
+		curl -f https://us.download.nvidia.com/XFree86/Linux-x86_64/$KMDVersion/NVIDIA-Linux-x86_64-$KMDVersion.run -o $dlDir/brl-nvidia/nvidia-$KMDVersion.run
 	fi
 }
 
@@ -66,7 +66,7 @@ installDrivers() {
 	 	for stratum in $(brl list); do
 	 		if [[ $stratum != $kernelStratum ]] && [[ $stratum != "bedrock" ]] && [[ $stratum != "bpt" ]]; then
 	 			echo -e "\e[36mProceeding with \e[35m$stratum\e[0m"
-	 			strat -r $stratum sh $usedDir/brl-nvidia/nvidia-$KMDVersion.run --no-kernel-modules -q --ui=none --no-x-check
+	 			strat -r $stratum sh $dlDir/brl-nvidia/nvidia-$KMDVersion.run --no-kernel-modules -q --ui=none --no-x-check
 	 		fi
 	 		integrityCheck $2
 	 	done
@@ -76,7 +76,7 @@ installDrivers() {
 		echo "A stratum must be specified."
 		;;
 	 *)
-	 	strat -r $1 sh $usedDir/brl-nvidia/nvidia-$KMDVersion.run --no-kernel-modules -q --ui=none --no-x-check
+	 	strat -r $1 sh $dlDir/brl-nvidia/nvidia-$KMDVersion.run --no-kernel-modules -q --ui=none --no-x-check
 	 	integrityCheck $2
  		echo -e "\e[36mDone\e[0m"
 	 	;;
@@ -111,7 +111,7 @@ syncDrivers() {
 	for stratum in $(brl list); do
 		if [[ $stratum != $kernelStratum ]] && [[ $stratum != "bedrock" ]] && [[ $stratum != "bpt" ]] && { [[ $(strat $stratum nvidia-smi 2>/dev/null; echo $?) == 18 ]] || { [[ $(strat $stratum nvidia-smi --query-gpu=driver_version --format=noheader 2>/dev/null) != $KMDVersion ]] && [[ $(strat $stratum nvidia-smi 2>/dev/null; echo $?) == 0 ]] } }; then
 			echo -e "\e[36mProceeding with\e[36m \e[35m$stratum\e[0m"
-			strat -r $stratum sh $usedDir/brl-nvidia/nvidia-$KMDVersion.run --no-kernel-modules -q --ui=none --no-x-check
+			strat -r $stratum sh $dlDir/brl-nvidia/nvidia-$KMDVersion.run --no-kernel-modules -q --ui=none --no-x-check
 		else
 			echo -e "\e[36mSkipping\e[36m \e[35m$stratum\e[0m"
 		fi
@@ -162,8 +162,8 @@ case $1 in
  "update")
  	checkRoot
 	prepareEnv
- 	curl -f https://raw.githubusercontent.com/Susheate/brl-nvidia/refs/heads/main/brl-nvidia.sh -o $usedDir/brl-nvidia/brl-nvidia.sh
- 	mv -f $usedDir/brl-nvidia/brl-nvidia.sh /bedrock/strata/$kernelStratum/bin/brl-nvidia
+ 	curl -f https://raw.githubusercontent.com/Susheate/brl-nvidia/refs/heads/main/brl-nvidia.sh -o $dlDir/brl-nvidia/brl-nvidia.sh
+ 	mv -f $dlDir/brl-nvidia/brl-nvidia.sh /bedrock/strata/$kernelStratum/bin/brl-nvidia
  	chmod +x /bedrock/strata/$kernelStratum/bin/brl-nvidia
  	echo -e "\e[36mDone\e[0m"
  	;;
