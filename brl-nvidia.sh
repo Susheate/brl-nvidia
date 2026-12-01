@@ -1,8 +1,16 @@
 #!/bin/bash
 
 prepareEnv() {
-	if [[ ! -e /home/$(id -nu 1000)/.config/brl-nvidia/config ]] || [[ $(cat /home/$(id -nu 1000)/.config/brl-nvidia/config) == "" ]]; then
-		if [[ ! -e /home/$(id -nu 1000)/.config/brl-nvidia/ ]]; then runuser -l $(id -nu 1000) -s /bin/bash -c -- 'mkdir ~/.config/brl-nvidia/'; fi
+	case $SUDO_USER in
+		"")
+			if [[ $DOAS_USER != "" ]]; then user=$DOAS_USER; fi
+			;;
+		*)
+			user=$SUDO_USER
+			;;
+	esac
+	if [[ ! -e /home/$user/.config/brl-nvidia/config ]] || [[ $(cat /home/$user/.config/brl-nvidia/config) == "" ]]; then
+		if [[ ! -e /home/$user/.config/brl-nvidia/ ]]; then runuser -l $user -s /bin/bash -c -- 'mkdir ~/.config/brl-nvidia/'; fi
 		stratList=()
 		for stratum in $(brl list); do
 			stratList+=("$stratum")
@@ -16,10 +24,10 @@ prepareEnv() {
 			read -p "Number : " usrInput
 			usrInput=$(( usrInput ))
 		done
-		echo ${stratList[$usrInput]} >> /home/$(id -nu 1000)/.config/brl-nvidia/config
+		echo ${stratList[$usrInput]} >> /home/$user/.config/brl-nvidia/config
 	fi
 	
-	export kernelStratum=$(runuser -l $(id -nu 1000) -s /bin/bash -c -- 'cat ~/.config/brl-nvidia/config')
+	export kernelStratum=$(runuser -l $user -s /bin/bash -c -- 'cat ~/.config/brl-nvidia/config')
 	export usedDir="/bedrock/strata/$kernelStratum/var/tmp"
 	if [[ $(modinfo -F version nvidia 1>/dev/null; echo $?) != 0 ]]; then
 		echo -e "\e[36mFalling back to KMD version detection through filesystem discovery method\e[0m"
