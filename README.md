@@ -59,3 +59,10 @@ Usage example :
 ```
 # brl-nvidia sync
 ```
+
+---
+
+# Language Model Usage
+
+- For research
+- For code review
